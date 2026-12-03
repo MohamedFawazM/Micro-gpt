@@ -16,7 +16,7 @@ from torch.nn import functional as F
 import numpy as np
 
 # ─────────────────────────────────────────────
-# HYPERPARAMETERS (tuned for GTX 1650 4GB)
+# HYPERPARAMETERS (tuned for RTX 5050 8GB(laptop version ) )
 # ─────────────────────────────────────────────
 class Config:
     # Model architecture
@@ -165,7 +165,7 @@ class MicroGPT(nn.Module):
         )
 
         self.lm_head = nn.Linear(config.n_embd, config.vocab_size, bias=False)
-        # CORRECTED: Dictionary bracket access for ModuleDict
+        
         self.transformer["wte"].weight = self.lm_head.weight  
 
         self.apply(self._init_weights)
@@ -190,16 +190,16 @@ class MicroGPT(nn.Module):
 
         pos = torch.arange(T, dtype=torch.long, device=idx.device)
         
-        # CORRECTED: Dictionary bracket access for ModuleDict
+       
         tok_emb = self.transformer["wte"](idx)   
         pos_emb = self.transformer["wpe"](pos)   
         x = self.transformer["drop"](tok_emb + pos_emb)
 
-        # CORRECTED: Dictionary bracket access for ModuleDict
+       
         for block in self.transformer["h"]:
             x = block(x)
 
-        # CORRECTED: Dictionary bracket access for ModuleDict
+
         x = self.transformer["ln_f"](x)
         logits = self.lm_head(x)  
 
@@ -242,7 +242,6 @@ def estimate_loss(model, train_data, val_data, cfg):
     for split in ["train", "val"]:
         losses = torch.zeros(cfg.eval_iters)
         for k in range(cfg.eval_iters):
-            # CORRECTED: pass cfg explicitly
             X, Y = get_batch(split, train_data, val_data, cfg)
             _, loss = model(X, Y)
             losses[k] = loss.item()
@@ -310,7 +309,7 @@ def train(data_path: str = "input.txt"):
             param_group["lr"] = lr
 
         if it % cfg.eval_interval == 0:
-            # CORRECTED: pass cfg explicitly
+           
             losses = estimate_loss(model, train_data, val_data, cfg)
             elapsed = time.time() - t0
             print(
@@ -321,7 +320,6 @@ def train(data_path: str = "input.txt"):
                 best_val_loss = losses["val"]
                 torch.save(model.state_dict(), "micro_gpt_best.pt")
 
-        # CORRECTED: pass cfg explicitly
         x, y = get_batch("train", train_data, val_data, cfg)
 
         if scaler:
